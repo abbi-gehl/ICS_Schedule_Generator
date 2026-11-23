@@ -1,5 +1,4 @@
-import csv
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from icalendar import Calendar, Event
 import uuid
@@ -32,9 +31,16 @@ def build_ics(file_path, student_schedules):
                 f"{row.get('Section Name')} / {row.get('Student ID')}")
             continue
 
-        start = parse_dt(row.get("Section Start Date"), row.get("Start Time"))
-        end = parse_dt(row.get("Section End Date"), row.get("End Time"))
+        meeting_days = row.get("Meeting Days", "")
         until = parse_dt(row.get("Section End Date"), row.get("End Time"))
+        rule  = build_recurrence_rule(row.get("Meeting Days"), until)
+
+        section_start = datetime.strptime(row["Section Start Date"].strip(), "%Y-%m-%d").date()
+        first_day = first_meeting_date(section_start, rule["BYDAY"]).isoformat()
+
+        start = parse_dt(first_day, row.get("Start Time"))
+        end = parse_dt(first_day, row.get("End Time"))
+        
 
         event = Event.new(
             uid=f"{uuid.uuid4()}@student_schedule_generator",
@@ -43,11 +49,12 @@ def build_ics(file_path, student_schedules):
             summary="{}-{}".format(row.get("Section Name"), row.get("Student ID"))
         )
 
-        #adding recurrence rule to event
-        meeting_days = row.get("Meeting Days", "")
-        event.add('rrule', build_recurrence_rule(meeting_days, until))
-
         cal.add_component(event)
+
+    cal.add_missing_timezones()
+
+    with open(file_path, "wb") as f:
+        f.write(cal.to_ical())
         
 
 DAY_MAP = {
@@ -90,4 +97,13 @@ def build_recurrence_rule(meeting_days, until_local):
         "UNTIL": until_local.astimezone(ZoneInfo("UTC")),
     }
 
+WEEKDAY_NUM = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
+
+def first_meeting_date(start_date, byday):
+    """First date on or after start_date that falls on one of the BYDAY days."""
+    wanted = {WEEKDAY_NUM[d] for d in byday}
+    d = start_date
+    while d.weekday() not in wanted:
+        d += timedelta(days=1)
+    return d
 

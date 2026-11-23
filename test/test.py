@@ -19,7 +19,7 @@ def debug():
 
     save_path = script_dir / "test.ics"
     build_ics(save_path, schedules)
-    
+
 
 
 class TestParseDt(unittest.TestCase):
@@ -60,5 +60,5 @@ class TestBuildRecurrenceRule(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    debug()
+    # debug()
     unittest.main()
