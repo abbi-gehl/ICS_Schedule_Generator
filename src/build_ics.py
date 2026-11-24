@@ -107,3 +107,26 @@ def first_meeting_date(start_date, byday):
         d += timedelta(days=1)
     return d
 
+def handle_double_meeting_days(meeting_days, start_times, end_times):
+    """
+    Handles cases such as a class with multiple meeting days where the times are not the same.
+    I.e. a class with a lecture on M, TH at 10:00 AM and a lab on W at 2:00 PM.
+    This function return a dictionary with the meeting days as keys and the corresponding start and end times as values.
+    """
+
+    meeting_days = [d.strip() for d in meeting_days.split(",") if d.strip()]
+    start_times = [s.strip() for s in start_times.split(",") if s.strip()]
+    end_times = [e.strip() for e in end_times.split(",") if e.strip()]
+
+    for i, day in enumerate(meeting_days):
+        if "ü" in day:
+            meeting_days[i] = day.replace("ü", ",")
+
+    day_time_dict = {}
+
+    for index, day in enumerate(meeting_days):
+        day_key = day + str(index) # it is possible for a class to meet twice in the same day with different times. Need to ensure they key is not a dupe
+        day_time_dict[day_key] = [start_times[index], end_times[index]]
+
+    return day_time_dict
+

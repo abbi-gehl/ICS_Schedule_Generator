@@ -3,7 +3,7 @@ import unittest
 from src.digest_csv import digest_csv
 from pathlib import Path
 from datetime import datetime, timezone
-from src.build_ics import parse_dt, build_recurrence_rule, build_ics
+from src.build_ics import parse_dt, build_recurrence_rule, build_ics, handle_double_meeting_days
 from zoneinfo import ZoneInfo
 
 def debug():
@@ -54,6 +54,26 @@ class TestBuildRecurrenceRule(unittest.TestCase):
         }
         output = build_recurrence_rule(input_days, input_until)
         self.assertEqual(output, expected_output, f"Expected {expected_output}, but got {output}")
+
+class TestHandleDoubleMeetingDays(unittest.TestCase):
+    # unit tests for HandleDoubleMeetingDays function in build_ics.py
+
+    def test_double_recurrance_one_outlier(self):
+        meeting_days_str = "MüTH, W"
+        start_time_str = " 8:30 AM,  9:00 AM"
+        end_time_str = " 9:45 AM,  11:45 AM"
+        expected_output = {"M,TH0": ["8:30 AM", "9:45 AM"], "W1": ["9:00 AM", "11:45 AM"]}
+        output = handle_double_meeting_days(meeting_days_str, start_time_str, end_time_str)
+        self.assertEqual(output, expected_output, f"Expected {expected_output}, but got {output}")
+
+    def test_same_day_double_meeting(self):
+        meeting_days_str = "TH, TH"
+        start_time_str = " 2:30 PM,  7:00 PM"
+        end_time_str = " 5:15 PM,  8:15 PM"
+        expected_output = {"TH0": ["2:30 PM", "5:15 PM"], "TH1": ["7:00 PM", "8:15 PM"]}
+        output = handle_double_meeting_days(meeting_days_str, start_time_str, end_time_str)
+        self.assertEqual(output, expected_output, f"Expected {expected_output}, but got {output}")
+
 
 
 
