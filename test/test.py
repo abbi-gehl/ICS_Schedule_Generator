@@ -58,19 +58,35 @@ class TestBuildRecurrenceRule(unittest.TestCase):
 class TestHandleDoubleMeetingDays(unittest.TestCase):
     # unit tests for HandleDoubleMeetingDays function in build_ics.py
 
-    def test_double_recurrance_one_outlier(self):
+    def test_double_recurrance_different_day(self):
         meeting_days_str = "MüTH, W"
         start_time_str = " 8:30 AM,  9:00 AM"
         end_time_str = " 9:45 AM,  11:45 AM"
-        expected_output = {"M,TH0": ["8:30 AM", "9:45 AM"], "W1": ["9:00 AM", "11:45 AM"]}
+        expected_output = [("M,TH", "8:30 AM", "9:45 AM"), ("W", "9:00 AM", "11:45 AM")]
         output = handle_double_meeting_days(meeting_days_str, start_time_str, end_time_str)
         self.assertEqual(output, expected_output, f"Expected {expected_output}, but got {output}")
+
+    def test_double_recurrance_same_day(self):
+            meeting_days_str = "TüF, F"
+            start_time_str = " 4:00 PM,  1:00 PM"
+            end_time_str = " 5:15 PM,  3:45 PM"
+            expected_output = [("T,F", "4:00 PM", "5:15 PM"), ("F", "1:00 PM", "3:45 PM")]
+            output = handle_double_meeting_days(meeting_days_str, start_time_str, end_time_str)
+            self.assertEqual(output, expected_output, f"Expected {expected_output}, but got {output}")
 
     def test_same_day_double_meeting(self):
         meeting_days_str = "TH, TH"
         start_time_str = " 2:30 PM,  7:00 PM"
         end_time_str = " 5:15 PM,  8:15 PM"
-        expected_output = {"TH0": ["2:30 PM", "5:15 PM"], "TH1": ["7:00 PM", "8:15 PM"]}
+        expected_output = [("TH", "2:30 PM", "5:15 PM"), ("TH", "7:00 PM", "8:15 PM")]
+        output = handle_double_meeting_days(meeting_days_str, start_time_str, end_time_str)
+        self.assertEqual(output, expected_output, f"Expected {expected_output}, but got {output}")
+
+    def test_no_recurrance_two_days(self):
+        meeting_days_str = "T, F"
+        start_time_str = " 11:30 AM,  11:30 AM"
+        end_time_str = " 2:15 PM,  1:30 PM"
+        expected_output = [("T", "11:30 AM", "2:15 PM"), ("F", "11:30 AM", "1:30 PM")]
         output = handle_double_meeting_days(meeting_days_str, start_time_str, end_time_str)
         self.assertEqual(output, expected_output, f"Expected {expected_output}, but got {output}")
 

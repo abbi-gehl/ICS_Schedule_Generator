@@ -31,25 +31,45 @@ def build_ics(file_path, student_schedules):
                 f"{row.get('Section Name')} / {row.get('Student ID')}")
             continue
 
-        meeting_days = row.get("Meeting Days", "")
-        until = parse_dt(row.get("Section End Date"), row.get("End Time"))
-        rule  = build_recurrence_rule(row.get("Meeting Days"), until)
-
-        section_start = datetime.strptime(row["Section Start Date"].strip(), "%Y-%m-%d").date()
-        first_day = first_meeting_date(section_start, rule["BYDAY"]).isoformat()
-
-        start = parse_dt(first_day, row.get("Start Time"))
-        end = parse_dt(first_day, row.get("End Time"))
+        rows = [row]
         
+        # TODO: add Instr Meth to report. Right now this will break the program
+        # check if there are mutltiple meeting days
+        Instr_Method = [m.strip() for m in row.get("Instr Meth").split(",") if m.strip()]
+        if len(Instr_Method) > 1:
+            """if this is true, we know that this class meets at least twice with different start and or end times"""
+            day_time_array = handle_double_meeting_days(row.get("Meeting Days", row.get("Start Time"), row.get("End Time")))
+            # reset rows list and add new rows with the new broken out days, start, and end times
+            rows = []
+            for meeting_day in day_time_array:
+                new_row = row
+                new_row["Meeting Days"] = day_time_array[0]
+                new_row["Start Time"] = day_time_array[1]
+                new_row["End Time"] = day_time_array[2]
 
-        event = Event.new(
-            uid=f"{uuid.uuid4()}@student_schedule_generator",
-            start=start,
-            end=end,
-            summary="{}-{}".format(row.get("Section Name"), row.get("Student ID"))
-        )
+                rows.append(new_row)
 
-        cal.add_component(event)
+
+        # parse through rows array 
+        for inner_row in rows:
+            until = parse_dt(inner_row.get("Section End Date"), inner_row.get("End Time"))
+            rule  = build_recurrence_rule(inner_row.get("Meeting Days"), until)
+
+            section_start = datetime.strptime(inner_row["Section Start Date"].strip(), "%Y-%m-%d").date()
+            first_day = first_meeting_date(section_start, rule["BYDAY"]).isoformat()
+
+            start = parse_dt(first_day, inner_row.get("Start Time"))
+            end = parse_dt(first_day, inner_row.get("End Time"))
+            
+
+            event = Event.new(
+                uid=f"{uuid.uuid4()}@student_schedule_generator",
+                start=start,
+                end=end,
+                summary="{}-{}".format(inner_row.get("Section Name"), inner_row.get("Student ID"))
+            )
+
+            cal.add_component(event)
 
     cal.add_missing_timezones()
 
@@ -111,7 +131,7 @@ def handle_double_meeting_days(meeting_days, start_times, end_times):
     """
     Handles cases such as a class with multiple meeting days where the times are not the same.
     I.e. a class with a lecture on M, TH at 10:00 AM and a lab on W at 2:00 PM.
-    This function return a dictionary with the meeting days as keys and the corresponding start and end times as values.
+    This function return a list of tuples of the new days with the meeitng days, start, and end time
     """
 
     meeting_days = [d.strip() for d in meeting_days.split(",") if d.strip()]
@@ -122,11 +142,10 @@ def handle_double_meeting_days(meeting_days, start_times, end_times):
         if "ü" in day:
             meeting_days[i] = day.replace("ü", ",")
 
-    day_time_dict = {}
+    day_time_tuple_array = []
 
     for index, day in enumerate(meeting_days):
-        day_key = day + str(index) # it is possible for a class to meet twice in the same day with different times. Need to ensure they key is not a dupe
-        day_time_dict[day_key] = [start_times[index], end_times[index]]
+        day_time_tuple_array.append((day, start_times[index], end_times[index]))
 
-    return day_time_dict
+    return day_time_tuple_array
 
