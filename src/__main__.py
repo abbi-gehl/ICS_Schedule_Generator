@@ -26,7 +26,7 @@ def main():
         return
 
     schedules = digest_csv(csv_path)
-    print(f"Read {len(schedules)} schedules from {csv_path}")
+    print(f"Read {len(schedules)} courses from {csv_path}")
 
     build_ics(save_path, schedules)
     print(f"ICS file saved to {save_path}")

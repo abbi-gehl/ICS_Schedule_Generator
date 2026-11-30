@@ -18,7 +18,6 @@ def build_ics(file_path, student_schedules):
     cal.add("prodid", "-//Student Schedule Generator-{} //EN".format(dtstamp))
     cal.add("version", "2.0")
     cal.add("x-wr-timezone", "America/New_York")
-    cal.add_missing_timezones()
 
 
     for row in student_schedules:
@@ -33,19 +32,19 @@ def build_ics(file_path, student_schedules):
 
         rows = [row]
         
-        # TODO: add Instr Meth to report. Right now this will break the program
-        # check if there are mutltiple meeting days
-        Instr_Method = [m.strip() for m in row.get("Instr Meth").split(",") if m.strip()]
+        # check if there are multiple meeting days
+        Instr_Method = [m.strip() for m in row.get("Instr Methods").split(",") or "".split(",") if m.strip()]
         if len(Instr_Method) > 1:
-            """if this is true, we know that this class meets at least twice with different start and or end times"""
-            day_time_array = handle_double_meeting_days(row.get("Meeting Days", row.get("Start Time"), row.get("End Time")))
+            # if this is true, we know that this class meets at least twice with different start and or end times
+            day_time_array = handle_double_meeting_days(row.get("Meeting Days"), row.get("Start Time"), row.get("End Time"))
             # reset rows list and add new rows with the new broken out days, start, and end times
             rows = []
-            for meeting_day in day_time_array:
-                new_row = row
-                new_row["Meeting Days"] = day_time_array[0]
-                new_row["Start Time"] = day_time_array[1]
-                new_row["End Time"] = day_time_array[2]
+            for i, meeting_day in enumerate(day_time_array):
+                new_row = row.copy()
+                new_row["Meeting Days"] = meeting_day[0]
+                new_row["Start Time"] = meeting_day[1]
+                new_row["End Time"] = meeting_day[2]
+                new_row["Instr Methods"] = Instr_Method[min(i, len(Instr_Method) - 1)]
 
                 rows.append(new_row)
 
@@ -53,7 +52,10 @@ def build_ics(file_path, student_schedules):
         # parse through rows array 
         for inner_row in rows:
             until = parse_dt(inner_row.get("Section End Date"), inner_row.get("End Time"))
-            rule  = build_recurrence_rule(inner_row.get("Meeting Days"), until)
+            if(inner_row.get("Meeting Days")):
+                rule  = build_recurrence_rule(inner_row.get("Meeting Days"), until)
+            else:
+                print(f"'Meeting Day' error in {inner_row.get("Section Name")}")
 
             section_start = datetime.strptime(inner_row["Section Start Date"].strip(), "%Y-%m-%d").date()
             first_day = first_meeting_date(section_start, rule["BYDAY"]).isoformat()
@@ -69,6 +71,7 @@ def build_ics(file_path, student_schedules):
                 summary="{}-{}".format(inner_row.get("Section Name"), inner_row.get("Student ID"))
             )
 
+            event.add("rrule", rule)
             cal.add_component(event)
 
     cal.add_missing_timezones()
@@ -102,8 +105,10 @@ def build_recurrence_rule(meeting_days, until_local):
     builds recurrence rule for ICS file from student csv file
     converts meeting days sting from CSV file to icalendar format
     """
-
-    days = [d.strip().upper() for d in meeting_days.split(",") if d.strip()]
+    try:
+        days = [d.strip().upper() for d in meeting_days.split(",") if d.strip()]
+    except ValueError as e:
+        raise ValueError(f"Error in meeting days: {e}" ) from None
 
     try:
         byday = [DAY_MAP[d] for d in days]
@@ -140,7 +145,7 @@ def handle_double_meeting_days(meeting_days, start_times, end_times):
 
     for i, day in enumerate(meeting_days):
         if "ü" in day:
-            meeting_days[i] = day.replace("ü", ",")
+            meeting_days[i] = day.replace("ü", ", ")
 
     day_time_tuple_array = []
 

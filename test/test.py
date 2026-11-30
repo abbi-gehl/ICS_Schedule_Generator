@@ -10,8 +10,9 @@ def debug():
     """space for general debugging"""
 
     script_dir = Path(__file__).resolve().parent
-    file_path = script_dir / "student_schedule_report.csv"
+    file_path = script_dir / "student_schedule_report_sci.csv"
     schedules = digest_csv(file_path)
+    build_ics("test.ics", schedules)
     # for schedule in schedules:
     #     print(schedule)
 
