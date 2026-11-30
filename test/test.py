@@ -1,6 +1,6 @@
 from zoneinfo import ZoneInfo
 import unittest
-from src.digest_csv import digest_csv
+from src.file_ops import digest_csv
 from pathlib import Path
 from datetime import datetime, timezone
 from src.build_ics import parse_dt, build_recurrence_rule, build_ics, handle_double_meeting_days

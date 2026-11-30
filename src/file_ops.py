@@ -1,5 +1,6 @@
 from tkinter import Tk
 from tkinter.filedialog import askopenfilename, asksaveasfilename
+import csv
 
 
 def select_file(title, filetypes):
@@ -21,3 +22,15 @@ def save_file(title, filetypes, default_extension):
     file_path = asksaveasfilename(title=title, filetypes=filetypes, defaultextension=default_extension)
     root.destroy()  # Destroy the main window
     return file_path
+
+def digest_csv(file_path):
+    """
+    Reads a CSV file of student schedules and returs a list of dictionaries of their classes.
+    """
+    with open(file_path, mode='r', newline='', encoding='utf-8') as csvfile:
+        reader = csv.DictReader(csvfile)
+        schedules = []
+        for row in reader:
+            schedules.append(row)
+    
+    return schedules

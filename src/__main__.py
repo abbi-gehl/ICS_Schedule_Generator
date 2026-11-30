@@ -1,7 +1,6 @@
 from pathlib import Path
-from src.digest_csv import digest_csv
 from src.build_ics import build_ics
-from src.file_ops import select_file, save_file
+from src.file_ops import select_file, save_file, digest_csv
 
 def main():
     """
@@ -31,6 +30,7 @@ def main():
 
     build_ics(save_path, schedules)
     print(f"ICS file saved to {save_path}")
+    print(f"If you run into any errors, please email agehlbach@champlain.edu with screenshots and a description of the problem")
 
 if __name__ == "__main__":
     main()
