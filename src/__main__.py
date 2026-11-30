@@ -1,6 +1,7 @@
 from pathlib import Path
 from src.build_ics import build_ics
 from src.file_ops import select_file, save_file, digest_csv
+import traceback
 
 def main():
     """
@@ -31,6 +32,13 @@ def main():
     build_ics(save_path, schedules)
     print(f"ICS file saved to {save_path}")
     print(f"If you run into any errors, please email agehlbach@champlain.edu with screenshots and a description of the problem")
+    input("Press Enter to close program")
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        traceback.print_exc()
+        input("Program Crashed! Please email agehlbach@champlain.edu with screenshots and a description of the problem")
+
+
