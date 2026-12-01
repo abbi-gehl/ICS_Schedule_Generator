@@ -3,6 +3,8 @@
 
 This project originated when I saw a need for the Champlain College Registrar's office to be able to view multiple student schedules at once.
 
+The program works by taking a CSV report of student schedules and generating an ICS file able to be imported into any Calendar app. 
+
 While the program is currently written to work with reports from our Student Information System, it could be easily adapted to run for other SIS reports by changing some field names. 
 
 ## How to use
