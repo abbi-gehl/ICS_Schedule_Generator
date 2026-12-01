@@ -1,7 +1,7 @@
 # ICS Schedule Generator
 ### by Abigail Gehlbach
 
-This project originated when I saw a need for The Champlain College Registrar's office to be able to view multiple student schedules at once.
+This project originated when I saw a need for the Champlain College Registrar's office to be able to view multiple student schedules at once.
 
 While the program is currently written to work with reports from our Student Information System, it could be easily adapted to run for other SIS reports by changing some field names. 
 
